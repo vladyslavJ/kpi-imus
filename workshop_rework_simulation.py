@@ -669,7 +669,8 @@ def verification_tests() -> list[dict]:
     rows = []
 
     def single(label: str, expected: str, **kw) -> None:
-        r = DiscreteEventModel(Parameters(seed=2026, **kw)).run()
+        model = DiscreteEventModel(Parameters(seed=2026, **kw))
+        r = model.run()
         rows.append(
             {
                 "case": label,
@@ -679,6 +680,10 @@ def verification_tests() -> list[dict]:
                 "reworked": r.reworked_completed,
                 "unfinished": r.unfinished,
                 "arrivals": r.arrivals,
+                # Кількість розпочатих операцій доробки на кожному верстаті
+                # (перевіряє, що доробка виконується лише на верстаті R).
+                "rework_starts_b1": model.machines[1].starts_rework,
+                "rework_starts_b2": model.machines[2].starts_rework,
                 "params": kw,
             }
         )
@@ -732,6 +737,9 @@ def assert_tests(rows: list[dict]) -> None:
     assert r1["scrap"] == 150 and r1["reworked"] == 150 and r1["good"] == 0
     assert r2["good"] == 150 and r2["reworked"] == 150 and r2["scrap"] == 0
     assert r3["arrivals"] == r3["good"] + r3["scrap"] + r3["unfinished"]
+    # R = В2: доробки лише на В2; R = В1: на В2 немає жодної операції доробки.
+    assert r1["rework_starts_b1"] == 0 and r1["rework_starts_b2"] >= 150
+    assert r3["rework_starts_b2"] == 0 and r3["rework_starts_b1"] >= r3["reworked"] > 0
     assert r4["fifo_started"] == 1 and r4["priority_started"] == 2
 
 
